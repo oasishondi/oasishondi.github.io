@@ -685,7 +685,7 @@ FAQ.push(
 /* ===== 월드 시드 (체험용 이웃·공구·식탁·채팅) ===== */
 function seedWorld(){
   const t0=todayStr(), now=Date.now(); let seq=100;
-  const W={v:3,seq:0,session:null,users:[],market:[],dining:[],chats:{},payments:[],reports:[],inquiries:[],withdrawn:[],guestType:null,settings:{demoTools:DEMO_MODE},seedVer:3};
+  const W={v:3,seq:0,session:null,users:[],market:[],dining:[],chats:{},payments:[],reports:[],inquiries:[],withdrawn:[],guestType:null,settings:{demoTools:DEMO_MODE},seedVer:4};
   const U=(id,phone,nickname,emoji,type,region,temp,extra)=>W.users.push(Object.assign({id,phone:(extra&&extra.seed===false)?phone:'seed:'+id,nickname,emoji,type,region,temp,role:'user',verified:true,di:hash('seed'+id),birthYear:1995,nameMasked:'김*수',blocked:[],restrictedUntil:0,createdAt:now-30*DAY,seed:true},extra||{}));
   U('n1','01011110001','감귤러버','🧑‍🍳','cook','애월읍',36.9); U('n2','01011110002','오름바람','🧗','walker','구좌읍',36.6);
   U('n3','01011110003','알뜰이','🧮','saver','연동·노형',37.2); U('n4','01011110004','바당길','🏄','explorer','성산읍',36.5);
@@ -709,7 +709,7 @@ function seedWorld(){
   mk('n8','🍪','간식 박스(견과·시리얼)','간편식·간식','표선면',6600,4500,4,3,['rester','explorer','walker'],'표선농협 하나로마트',6,'출출할 때 꺼내 먹기 좋은 간식 세트를 소분해서 가져가요.',['n8','n4','n10']);
   mk('n3','🐟','고등어·갈치 손질 소분','수산','외도·이호·도두',7200,3000,4,3,['cook','saver'],'제주시 민속오일시장',5,'오일장에서 손질까지 마친 생선을 1인분씩 나눠요.',['n3','n9']);
   mk('n10','🍊','노지 감귤 10kg','채소·과일','송산·정방·중앙·천지',4800,4000,5,4,['walker','explorer'],'서귀포 매일올레시장',6,'귤 10kg은 혼자 먹기 많죠. 2kg씩 나눠 가져가요.',['n10','n5']);
-  W.market.forEach(applySeedV3);
+  W.market.forEach(applySeedV3);W.market.forEach(i=>applySeedV4(i,W.payments,true));
   const dn=(hostId,emoji,title,spaceId,dd,time,cap,cost,menu,desc,fit,members,cat)=>{const id='d'+(++seq);
     const it={id,hostId,emoji,title,cat:cat||'한식',spaceId,date:addDays(t0,dd),time,cap,cost,menu,desc,fit,cancelled:false,settled:false,members:[]};
     members.forEach(uid=>{it.members.push({uid,joinedAt:uid==='u_demo'?now-3*3600000:now-rand(5)*3600000,attend:null});
@@ -738,7 +738,7 @@ const LS_KEY='hondi.demo.v3';   // 일반용은 기존 저장 위치를 그대�
 let S=null, OTP=null, SIGNUP=null; const LASTMSG={};
 /* 저장된 데이터를 불러옵니다. 예시 데이터가 바뀐 경우엔 새 예시로 바꾸되, 체험·운영자 로그인은 유지합니다 */
 function loadWorld(){try{const raw=localStorage.getItem(LS_KEY);if(raw){const w=JSON.parse(raw);
-  if(w&&w.v===3){if(w.seedVer!==3)upgradeWorld(w);return w;}}}catch(e){}return seedWorld();}
+  if(w&&w.v===3){if(w.seedVer!==4)upgradeWorld(w);return w;}}}catch(e){}return seedWorld();}
 /* 앱을 업데이트해도 가입한 계정과 기록은 절대 지우지 않아요: 옛 데이터는 새 형식으로만 바꿔요 */
 function upgradeWorld(w){(w.market||[]).forEach(i=>{const pl=PICKUP_PLACES[OLD_REGION[i.region]||i.region];if(i.pickupName==='동네마트'&&pl&&pl.length)i.pickupName=pl[0];});
   w.settings=w.settings||{};if(w.settings.demoTools===undefined)w.settings.demoTools=false;
@@ -746,7 +746,8 @@ function upgradeWorld(w){(w.market||[]).forEach(i=>{const pl=PICKUP_PLACES[OLD_R
   if((w.seedVer||0)<3)(w.market||[]).forEach(i=>{const old=i.pickupName;
     if(!(String(i.hostId).match(/^n\d+$/)&&applySeedV3(i))&&!i.kind){i.kind='parcel';if(REAL_PLACES.has(old))i.pickupName=publicSpots(i.region)[0];}
     if(old!==i.pickupName)(w.chats&&w.chats[i.id]||[]).forEach(m=>{m.text=String(m.text).split(old).join(i.pickupName);});});
-  w.seedVer=3;}
+  if((w.seedVer||0)<4)(w.market||[]).forEach(i=>{if(i.stage===1&&!i.cancelled&&!i.failed)applySeedV4(i,w.payments);});
+  w.seedVer=4;}
 let saveT=null;
 /* 같은 기기에서 창(탭)을 여러 개 열어도, 오래된 창이 새 내용(예: 관리자 삭제)을 덮어쓰지 않게 저장 번호를 비교합니다 */
 const REV_KEY=LS_KEY+'.rev';let BASE_REV=0,DIRTY=false;
@@ -815,6 +816,13 @@ const SEED_V3={'제주 쌀 10kg 소분(2kg×5)':{region:'연동·노형',pn:'청
  '고등어·갈치 손질 소분':{local:1.25,desc:'오일장 생선 가게에서 한 상자를 사서 손질해 1인분씩 나눠요.'},
  '노지 감귤 10kg':{local:1.25,desc:'올레시장 가게에서 10kg 한 상자를 사서 2kg씩 나눠요.'}};
 /* 결제 금액(1인 부담)은 그대로 두고 공구 종류·받는 곳만 바꿉니다 */
+/* v4 예시 금액: 쌀은 KAMIS 소매가(10kg 36,214원, 2026.3.)의 1/5, 계란은 특란 30구 7,465원·10구 5,222원(축산물품질평가원, 2026.6.), 택배비는 제주 평균 택배비(2,534원, 2021 실태조사)에 맞춥니다 */
+const SEED_V4={'제주 쌀 10kg 소분(2kg×5)':{price:7200,ship:2500},
+ '무항생제 계란 30구':{title:'계란 30구 (특란)',price:2500,solo:5200,goal:3,desc:'동문시장 가게에서 30구 한 판을 사서 3명이 10개씩 나눠요. 10구를 따로 사는 것보다 절반 값이에요.'},
+ '세제·섬유유연제 대용량 리필':{price:9000,solo:11500},'고등어·갈치 손질 소분':{price:8000,solo:10000},'화장지 24롤 · 주방타올':{ship:3000},'구좌 햇고구마 5kg':{ship:3500},
+ '생수 2L×12 · 탄산수':{ship:4000},'올리브유·식용유 세트':{ship:3000},'간식 박스(견과·시리얼)':{ship:3000}};
+function applySeedV4(i,pays,all){const c=SEED_V4[i.title];if(!c||!String(i.hostId).match(/^n\d+$/)||(c.goal&&i.members.length>c.goal))return;
+  const old=mAmount(i);Object.assign(i,c);if(i.stage===1&&i.members.length>=i.goal)i.stage=2;(pays||[]).forEach(p=>{if(p.kind==='market'&&p.itemId===i.id&&p.status==='paid'&&(all||/^n\d+$/.test(p.uid))&&p.amount===old)p.amount=mAmount(i);});}
 function applySeedV3(i){const c=SEED_V3[i.title];if(!c||i.kind)return false;
   if(c.local&&REAL_PLACES.has(i.pickupName)){i.kind='local';i.price=i.price+Math.ceil(i.ship/i.goal);i.solo=Math.round(i.price*c.local/100)*100;i.ship=0;}
   else{i.kind='parcel';if(c.region)i.region=c.region;if(c.pn)i.pickupName=c.pn;}
