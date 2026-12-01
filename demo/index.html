@@ -685,7 +685,7 @@ FAQ.push(
 /* ===== 월드 시드 (체험용 이웃·공구·식탁·채팅) ===== */
 function seedWorld(){
   const t0=todayStr(), now=Date.now(); let seq=100;
-  const W={v:3,seq:0,session:null,users:[],market:[],dining:[],chats:{},payments:[],reports:[],inquiries:[],withdrawn:[],guestType:null,settings:{demoTools:DEMO_MODE},seedVer:5};
+  const W={v:3,seq:0,session:null,users:[],market:[],dining:[],chats:{},payments:[],reports:[],inquiries:[],withdrawn:[],guestType:null,settings:{demoTools:DEMO_MODE},seedVer:6};
   const U=(id,phone,nickname,emoji,type,region,temp,extra)=>W.users.push(Object.assign({id,phone:(extra&&extra.seed===false)?phone:'seed:'+id,nickname,emoji,type,region,temp,role:'user',verified:true,di:hash('seed'+id),birthYear:1995,nameMasked:'김*수',blocked:[],restrictedUntil:0,createdAt:now-30*DAY,seed:true},extra||{}));
   U('n1','01011110001','감귤러버','🧑‍🍳','cook','애월읍',36.9); U('n2','01011110002','오름바람','🧗','walker','구좌읍',36.6);
   U('n3','01011110003','알뜰이','🧮','saver','연동·노형',37.2); U('n4','01011110004','바당길','🏄','explorer','성산읍',36.5);
@@ -699,16 +699,16 @@ function seedWorld(){
     members.forEach(uid=>{it.members.push({uid,code:newCode(),picked:false,joinedAt:uid==='u_demo'?now-3*3600000:now-rand(5)*3600000});
       W.payments.push({id:'p'+(++seq),uid,kind:'market',itemId:id,amount:price+Math.ceil(ship/goal),status:'paid',method:'카카오페이',ts:now-3600000});});
     if(it.members.length>=goal)it.stage=2;W.market.push(it);return it;};
-  mk('n5','🍚','제주 쌀 10kg 소분(2kg×5)','쌀·잡곡','애월읍',5900,4000,5,2,['saver','cook'],'애월농협 하나로마트',6,'쌀 10kg을 5명이 2kg씩 소분해 나눠 가져가요.',['n3','n1','n7']);
-  mk('n3','🥚','무항생제 계란 30구','정육·계란','일도·이도',3600,3500,4,1,['cook','saver'],'동문시장',4,'30구를 4명이 나눠요. 한 판 가득 소분해 드려요.',['n3','n5']);
-  const m3=mk('n5','🧻','화장지 24롤 · 주방타올','휴지·세제','동홍·효돈·영천',6200,5000,7,0,['saver','rester'],'효돈농협 하나로마트',3,'부피 큰 생필품은 같이 사야 배송비가 확 줄어요. (마감 당일 체험용)',['n5','n3','n6','n2','n7','u_demo']);
-  mk('n7','🧴','세제·섬유유연제 대용량 리필','휴지·세제','한림읍',7800,4500,4,5,['saver','rester'],'제주한림농협 하나로마트',8,'리필 대용량을 소분 용기에 담아 가져가요.',['n7']);
-  mk('n2','🍠','구좌 햇고구마 5kg','채소·과일','구좌읍',4500,5500,5,2,['cook','walker'],'김녕농협 하나로마트',5,'구좌 농가 직송 고구마를 소분해요.',['n2','n4','n6','n1']);
-  mk('n4','💧','생수 2L×12 · 탄산수','생수·음료','성산읍',5400,6000,4,4,['rester','explorer'],'성산일출봉농협 하나로마트',7,'무거운 생수는 거점에서 한 번에 픽업! 들고 오기 힘든 분들께.',['n4','n8']);
-  mk('n6','🫒','올리브유·식용유 세트','양념·오일','대정읍',8900,4000,3,6,['cook','explorer'],'대정농협 하나로마트 본점',9,'요리 좋아하는 분들을 위한 오일 3종 세트.',['n6']);
-  mk('n8','🍪','간식 박스(견과·시리얼)','간편식·간식','표선면',6600,4500,4,3,['rester','explorer','walker'],'표선농협 하나로마트',6,'출출할 때 꺼내 먹기 좋은 간식 세트를 소분해서 가져가요.',['n8','n4','n10']);
-  mk('n3','🐟','고등어·갈치 손질 소분','수산','외도·이호·도두',7200,3000,4,3,['cook','saver'],'제주시 민속오일시장',5,'오일장에서 손질까지 마친 생선을 1인분씩 나눠요.',['n3','n9']);
-  mk('n10','🍊','노지 감귤 10kg','채소·과일','송산·정방·중앙·천지',4800,4000,5,4,['walker','explorer'],'서귀포 매일올레시장',6,'귤 10kg은 혼자 먹기 많죠. 2kg씩 나눠 가져가요.',['n10','n5']);
+  /* v6 예시 공구: 모두 실제 판매 단위와 시세에 맞춤 (혼자면 묶음을 통째로 사야 하는 물건만)
+     쌀 10kg 36,214원(aT KAMIS, 2026.3.) · 계란 특란 30구 7,465원·10구 5,222원(축산물품질평가원, 2026.6.)
+     고구마 1kg 4,998원(aT KAMIS, 2026.11.30.) · 삼다수 2L×12 12,030원·화장지 30롤 약 13,000원(다나와 최저가, 2026.12.)
+     택배비 2,500원 = 제주 평균 택배비 2,534원(2021 도서지역 추가 배송비 부담 실태조사) */
+  const P='parcel',Lc='local';
+  mk('n5','🍚','제주 쌀 10kg 소분(2kg×5)','쌀·잡곡','연동·노형',7200,2500,5,2,['saver','cook'],'청년다락 1호점',6,'쌀 10kg을 택배로 받아 5명이 2kg씩 나눠 가져가요.',['n3','n1','n7'],{kind:P,bundle:36000,bundleLabel:'10kg 다'});
+  mk('n3','🥚','계란 30구 (특란)','정육·계란','일도·이도',2500,0,3,1,['cook','saver'],'동문시장',4,'동문시장 가게에서 30구 한 판을 사서 3명이 10개씩 나눠요. 10구를 따로 사는 것보다 절반 값이에요.',['n3','n5'],{kind:Lc,solo:5200});
+  const m3=mk('n5','🧻','화장지 30롤 (6롤씩)','휴지·세제','동홍·효돈·영천',2600,2500,5,0,['saver','rester'],'청년다락 2호점',3,'부피 큰 화장지 30롤을 택배로 받아 5명이 6롤씩 나눠요. (마감 당일 체험용)',['n5','n3','n6','u_demo'],{kind:P,bundle:13000,bundleLabel:'30롤 다'});
+  mk('n2','🍠','구좌 햇고구마 5kg (1kg씩)','채소·과일','아라·오라',5000,2500,5,2,['cook','walker'],'청년다락 1호점',5,'구좌 농가에서 택배로 받은 고구마 5kg을 5명이 1kg씩 나눠요.',['n2','n4','n6','n1'],{kind:P,bundle:25000,bundleLabel:'5kg 다'});
+  mk('n4','💧','제주 삼다수 2L×12 (3병씩)','생수·음료','삼도·용담·건입',3000,2500,4,4,['rester','explorer'],'청년다락 1호점',7,'무거운 생수 12병을 택배로 한 번에 받아 4명이 3병씩 나눠요.',['n4','n8'],{kind:P,bundle:12000,bundleLabel:'12병 다'});
   W.market.forEach(applySeedV3);W.market.forEach(i=>applySeedV4(i,W.payments,true));W.market.forEach(applySeedV5);
   const dn=(hostId,emoji,title,spaceId,dd,time,cap,cost,menu,desc,fit,members,cat)=>{const id='d'+(++seq);
     const it={id,hostId,emoji,title,cat:cat||'한식',spaceId,date:addDays(t0,dd),time,cap,cost,menu,desc,fit,cancelled:false,settled:false,members:[]};
@@ -738,7 +738,8 @@ const LS_KEY='hondi.demo.v3';   // 일반용은 기존 저장 위치를 그대�
 let S=null, OTP=null, SIGNUP=null; const LASTMSG={};
 /* 저장된 데이터를 불러옵니다. 예시 데이터가 바뀐 경우엔 새 예시로 바꾸되, 체험·운영자 로그인은 유지합니다 */
 function loadWorld(){try{const raw=localStorage.getItem(LS_KEY);if(raw){const w=JSON.parse(raw);
-  if(w&&w.v===3){if(w.seedVer!==5)upgradeWorld(w);return w;}}}catch(e){}return seedWorld();}
+  /* v6(2026.12.): 예시 가격을 실제 시세로 바꾸면서 체험 기록을 새로 시작합니다 (팀 결정 · 다시 가입해 사용) */
+  if(w&&w.v===3&&w.seedVer===6)return w;}}catch(e){}return seedWorld();}
 /* 앱을 업데이트해도 가입한 계정과 기록은 절대 지우지 않아요: 옛 데이터는 새 형식으로만 바꿔요 */
 function upgradeWorld(w){(w.market||[]).forEach(i=>{const pl=PICKUP_PLACES[OLD_REGION[i.region]||i.region];if(i.pickupName==='동네마트'&&pl&&pl.length)i.pickupName=pl[0];});
   w.settings=w.settings||{};if(w.settings.demoTools===undefined)w.settings.demoTools=false;
